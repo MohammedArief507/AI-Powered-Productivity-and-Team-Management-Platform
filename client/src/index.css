@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- Theme colours (RGB numbers so Tailwind can add opacity) ---------- */
+:root {
+  --c-page: 239 243 241;          /* #EFF3F1 main background */
+  --c-sidebar: 1 168 99;          /* #01A863 */
+  --c-card: 255 255 255;          /* #FFFFFF */
+  --c-line: 220 232 226;          /* #DCE8E2 borders */
+  --c-primary: 0 168 99;          /* #00A863 */
+  --c-primary-hover: 0 143 85;    /* #008F55 */
+  --c-on-primary: 255 255 255;    /* text on primary buttons */
+  --c-ink: 23 43 36;              /* #172B24 main text */
+  --c-muted: 100 117 109;         /* #64756D secondary text */
+}
+
+.dark {
+  --c-page: 7 18 16;              /* #071210 */
+  --c-sidebar: 8 31 23;           /* #081F17 */
+  --c-card: 14 42 31;             /* #0E2A1F */
+  --c-line: 23 67 51;             /* #174333 */
+  --c-primary: 0 201 139;         /* #00C98B */
+  --c-primary-hover: 0 168 107;   /* #00A86B */
+  --c-on-primary: 4 19 14;        /* dark text so buttons stay readable */
+  --c-ink: 248 250 252;           /* #F8FAFC */
+  --c-muted: 148 163 160;         /* #94A3A0 */
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-page font-sans text-ink antialiased;
+}
+
+/* Keyboard focus ring */
+*:focus-visible {
+  outline: 2px solid rgb(var(--c-primary));
+  outline-offset: 2px;
+}
+.sidebar *:focus-visible {
+  outline-color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
