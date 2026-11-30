@@ -9,7 +9,9 @@ import Dashboard from './pages/Dashboard.jsx';
 import AIAssistant from './pages/AIAssistant.jsx';
 import Todo from './pages/Todo.jsx';
 import Projects from './pages/Projects.jsx';
+import ProjectDetails from './pages/ProjectDetails.jsx';
 import TeamManagement from './pages/TeamManagement.jsx';
+import TeamMemberDetails from './pages/TeamMemberDetails.jsx';
 import TaskAssignment from './pages/TaskAssignment.jsx';
 import Messages from './pages/Messages.jsx';
 import Calendar from './pages/Calendar.jsx';
@@ -32,7 +34,9 @@ export default function App() {
           <Route path="/ai-assistant" element={<AIAssistant />} />
           <Route path="/todo" element={<Todo />} />
           <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/:id" element={<ProjectDetails />} />
           <Route path="/team" element={<TeamManagement />} />
+          <Route path="/team/:userId" element={<TeamMemberDetails />} />
           <Route path="/tasks" element={<TaskAssignment />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/calendar" element={<Calendar />} />

@@ -1,8 +1,17 @@
-import { FiCopy } from 'react-icons/fi';
+import { useCallback, useEffect, useState } from 'react';
+import { FiCopy, FiList, FiCheckCircle, FiClock, FiAlertTriangle, FiFolder, FiAlertCircle } from 'react-icons/fi';
 import Button from '../components/common/Button.jsx';
+import EmptyState from '../components/common/EmptyState.jsx';
+import Spinner from '../components/common/Spinner.jsx';
+import StatCard from '../components/dashboard/StatCard.jsx';
+import WeeklyChart from '../components/dashboard/WeeklyChart.jsx';
+import UpcomingDeadlines from '../components/dashboard/UpcomingDeadlines.jsx';
+import ProjectProgressList from '../components/dashboard/ProjectProgressList.jsx';
+import RecentActivity from '../components/dashboard/RecentActivity.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { formatDate } from '../utils/formatDate.js';
+import { getDashboard } from '../services/dashboardApi.js';
+import { getErrorMessage } from '../utils/errors.js';
 
 const greeting = () => {
   const hour = new Date().getHours();
@@ -11,10 +20,41 @@ const greeting = () => {
   return 'Good evening';
 };
 
-// Temporary dashboard. Real statistics and charts are added in Step 8.
+function Panel({ title, note, children, className = '' }) {
+  return (
+    <section className={`rounded-2xl border border-line bg-card p-5 ${className}`}>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-base font-bold text-ink">{title}</h3>
+        {note && <p className="text-sm text-muted">{note}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
   const toast = useToast();
+
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const res = await getDashboard();
+      setData(res.data);
+      setError('');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const copyUid = async () => {
     try {
@@ -25,50 +65,107 @@ export default function Dashboard() {
     }
   };
 
+  const renderBody = () => {
+    if (loading) {
+      return (
+        <div className="flex justify-center py-20 text-primary">
+          <Spinner size={36} />
+        </div>
+      );
+    }
+
+    if (error) {
+      return (
+        <EmptyState
+          icon={FiAlertCircle}
+          title="Could not load the dashboard"
+          description={error}
+          action={<Button onClick={load}>Try again</Button>}
+        />
+      );
+    }
+
+    const { stats, weekly, weeklyTotal, upcoming, projects, activity } = data;
+    const donePercent = stats.totalTasks === 0 ? 0 : Math.round((stats.completed / stats.totalTasks) * 100);
+
+    return (
+      <>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+          <StatCard
+            label="Total tasks"
+            value={stats.totalTasks}
+            note={`${stats.personal.total} personal, ${stats.assigned.total} from projects`}
+            icon={FiList}
+            tone="primary"
+          />
+          <StatCard
+            label="Completed"
+            value={stats.completed}
+            note={`${donePercent}% of all tasks`}
+            icon={FiCheckCircle}
+            tone="success"
+          />
+          <StatCard label="Pending" value={stats.pending} note="Not completed yet" icon={FiClock} tone="warning" />
+          <StatCard
+            label="Overdue"
+            value={stats.overdue}
+            note={stats.overdue > 0 ? 'Past their deadline' : 'Nothing is late'}
+            icon={FiAlertTriangle}
+            tone="danger"
+          />
+          <StatCard
+            label="Projects"
+            value={stats.totalProjects}
+            note={stats.totalProjects === 1 ? 'You are in 1 project' : `You are in ${stats.totalProjects} projects`}
+            icon={FiFolder}
+            tone="info"
+          />
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Panel
+            title="Weekly productivity"
+            note={`${weeklyTotal} completed in the last 7 days`}
+            className="lg:col-span-2"
+          >
+            <WeeklyChart weekly={weekly} total={weeklyTotal} />
+          </Panel>
+          <Panel title="Upcoming deadlines">
+            <UpcomingDeadlines items={upcoming} />
+          </Panel>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Panel title="Project progress">
+            <ProjectProgressList projects={projects} />
+          </Panel>
+          <Panel title="Recent activity">
+            <RecentActivity events={activity} />
+          </Panel>
+        </div>
+      </>
+    );
+  };
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-extrabold text-ink sm:text-3xl">
-          {greeting()}, {user.username}
-        </h2>
-        <p className="mt-1 text-muted">This is your workspace.</p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-extrabold text-ink sm:text-3xl">
+            {greeting()}, {user.username}
+          </h2>
+          <p className="mt-1 text-muted">Here is where your work stands today.</p>
+        </div>
+        <div className="flex items-center gap-2 rounded-xl border border-line bg-card py-1.5 pl-3.5 pr-1.5">
+          <span className="text-sm text-muted">Your User ID</span>
+          <code className="text-sm font-bold tracking-wide text-ink">{user.uid}</code>
+          <Button variant="secondary" onClick={copyUid} aria-label="Copy User ID" className="!px-2.5 !py-1.5">
+            <FiCopy size={15} />
+          </Button>
+        </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-2xl border border-line bg-card p-5">
-          <h3 className="text-base font-bold text-ink">Your user ID</h3>
-          <p className="mt-1 text-sm text-muted">
-            Give this ID to a project owner so they can add you to their project.
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <code className="rounded-xl border border-line bg-page px-3.5 py-2 text-lg font-bold tracking-wide text-ink">
-              {user.uid}
-            </code>
-            <Button variant="secondary" onClick={copyUid}>
-              <FiCopy size={16} />
-              Copy ID
-            </Button>
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-line bg-card p-5">
-          <h3 className="text-base font-bold text-ink">Account</h3>
-          <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">Email</dt>
-              <dd className="truncate font-semibold text-ink">{user.email}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">Member since</dt>
-              <dd className="font-semibold text-ink">{formatDate(user.createdAt)}</dd>
-            </div>
-          </dl>
-        </section>
-      </div>
-
-      <section className="rounded-2xl border border-dashed border-line bg-card p-5 text-sm text-muted">
-        Task statistics, deadlines and charts are added to this page in Step 8.
-      </section>
+      {renderBody()}
     </div>
   );
 }

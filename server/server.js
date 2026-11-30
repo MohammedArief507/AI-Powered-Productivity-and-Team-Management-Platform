@@ -8,6 +8,11 @@ import mongoose from 'mongoose';
 import connectDB from './config/db.js';
 import errorHandler, { notFound } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
+import todoRoutes from './routes/todoRoutes.js';
+import projectRoutes from './routes/projectRoutes.js';
+import teamRoutes from './routes/teamRoutes.js';
+import taskRoutes from './routes/taskRoutes.js';
+import dashboardRoutes from './routes/dashboardRoutes.js';
 
 const app = express();
 
@@ -32,9 +37,11 @@ app.use(
   })
 );
 
-app.use('/api/auth', authRoutes);
-
 // ----- Routes -----
+app.get('/', (req, res) => {
+  res.json({ message: 'AI Productivity Hub API. Try /api/health' });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({
     success: true,
@@ -44,7 +51,13 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// (Module routes will be added here in later steps)
+app.use('/api/auth', authRoutes);
+app.use('/api/todos', todoRoutes);
+app.use('/api/projects', projectRoutes);
+app.use('/api/team', teamRoutes);
+app.use('/api/tasks', taskRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+// (More module routes will be added here in later steps)
 
 // ----- Error handling (must come last) -----
 app.use(notFound);
