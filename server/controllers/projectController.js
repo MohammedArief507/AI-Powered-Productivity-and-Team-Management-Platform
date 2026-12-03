@@ -1,5 +1,6 @@
 import Project from '../models/Project.js';
 import Task from '../models/Task.js';
+import Message from '../models/Message.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -98,6 +99,7 @@ export const updateProject = asyncHandler(async (req, res) => {
 // DELETE /api/projects/:id   (owner only)
 export const deleteProject = asyncHandler(async (req, res) => {
   await Task.deleteMany({ projectId: req.project._id });
+  await Message.deleteMany({ projectId: req.project._id });
   await req.project.deleteOne();
   res.json({ success: true, message: 'Project deleted' });
 });

@@ -15,6 +15,8 @@ import taskRoutes from './routes/taskRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import calendarRoutes from './routes/calendarRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
+import messageRoutes from './routes/messageRoutes.js';
+import { initSocket } from './socket/socketServer.js';
 
 const app = express();
 
@@ -61,6 +63,7 @@ app.use('/api/tasks', taskRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/messages', messageRoutes);
 // (More module routes will be added here in later steps)
 
 // ----- Error handling (must come last) -----
@@ -68,9 +71,9 @@ app.use(notFound);
 app.use(errorHandler);
 
 // ----- Start server -----
-// We create an http server (instead of app.listen) because
-// Socket.IO for the Messages module will attach to it in Step 11.
+// We create an http server (instead of app.listen) so Socket.IO can share it
 const server = http.createServer(app);
+app.set('io', initSocket(server)); // controllers reach it with req.app.get('io')
 const PORT = process.env.PORT || 5000;
 
 const start = async () => {
