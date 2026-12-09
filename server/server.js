@@ -16,6 +16,7 @@ import dashboardRoutes from './routes/dashboardRoutes.js';
 import calendarRoutes from './routes/calendarRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
 import messageRoutes from './routes/messageRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
 import { initSocket } from './socket/socketServer.js';
 
 const app = express();
@@ -64,6 +65,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/messages', messageRoutes);
+app.use('/api/ai', aiRoutes);
 // (More module routes will be added here in later steps)
 
 // ----- Error handling (must come last) -----
