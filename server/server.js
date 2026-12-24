@@ -22,6 +22,15 @@ import aiRoutes from './routes/aiRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import { initSocket } from './socket/socketServer.js';
 
+import dns from "node:dns";
+
+// Point Node directly at Google's DNS servers, and prefer IPv4 — together
+// these fix "querySrv ECONNREFUSED" when connecting to MongoDB Atlas
+// (mongodb+srv://...) on some Windows networks. Must run before anything
+// that connects to MongoDB.
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+dns.setDefaultResultOrder("ipv4first");
+
 const app = express();
 
 // On Render the server sits behind one proxy. Without this, every visitor would
