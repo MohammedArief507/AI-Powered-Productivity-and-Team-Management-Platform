@@ -1,4 +1,4 @@
-import { generate } from './geminiService.js';
+import { generate, generateStream } from './geminiService.js';
 import { executeTool, toolDeclarations } from './aiTools.js';
 
 const MAX_ROUNDS = 5; // how many times the AI may ask for tools in one answer
@@ -52,7 +52,7 @@ const fallbackText = (cards, actions) => {
 
 // Answers one user message. The AI may call tools (several rounds) before it replies.
 // Returns { text, cards, actions }. `cards` come from real database results, not from the AI's text.
-export const runAssistant = async ({ user, previousMessages, text, today, tzOffset }) => {
+export const runAssistant = async ({ user, previousMessages, text, today, tzOffset, onText, signal }) => {
   const contents = [...buildHistory(previousMessages), { role: 'user', parts: [{ text }] }];
   const context = { userId: user._id, today, tzOffset };
   const systemInstruction = buildSystemInstruction(user, today);
@@ -62,16 +62,21 @@ export const runAssistant = async ({ user, previousMessages, text, today, tzOffs
   let toolCalls = 0;
 
   for (let round = 0; round < MAX_ROUNDS; round += 1) {
-    const reply = await generate({ systemInstruction, contents, functionDeclarations: toolDeclarations });
+    if (signal?.aborted) throw signal.reason || new Error('The request was cancelled');
+    const params = { systemInstruction, contents, functionDeclarations: toolDeclarations, signal };
+    const reply = onText ? await generateStream(params, onText) : await generate(params);
 
     if (reply.functionCalls.length === 0) {
-      return { text: reply.text.trim() || fallbackText(cards, actions), cards, actions };
+      const answer = reply.text.trim() || fallbackText(cards, actions);
+      if (onText && !reply.text.trim()) onText(answer);
+      return { text: answer, cards, actions };
     }
 
     contents.push(reply.modelContent || { role: 'model', parts: reply.functionCalls.map((call) => ({ functionCall: call })) });
 
     const responseParts = [];
     for (const call of reply.functionCalls) {
+      if (signal?.aborted) throw signal.reason || new Error('The request was cancelled');
       toolCalls += 1;
       const result =
         toolCalls > MAX_TOOL_CALLS

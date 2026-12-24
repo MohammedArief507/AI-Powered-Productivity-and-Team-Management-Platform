@@ -2,6 +2,7 @@ import { FiCpu } from 'react-icons/fi';
 import FormattedText from './FormattedText.jsx';
 import ResultCard from './ResultCards.jsx';
 import ActionCard from './ActionCard.jsx';
+import Spinner from '../common/Spinner.jsx';
 import { formatFull, formatTime } from '../../utils/messageTime.js';
 
 export default function AIMessage({ message, busyActionId, onConfirm, onCancel, onAsk }) {
@@ -21,7 +22,16 @@ export default function AIMessage({ message, busyActionId, onConfirm, onCancel, 
             mine ? 'whitespace-pre-wrap break-words rounded-br-md bg-primary text-on-primary' : 'rounded-bl-md border border-line bg-page text-ink'
           }`}
         >
-          {mine ? message.content : <FormattedText text={message.content} />}
+          {mine ? (
+            message.content
+          ) : message.content ? (
+            <FormattedText text={message.content} />
+          ) : message.isStreaming ? (
+            <span role="status" className="flex items-center gap-2 text-muted">
+              <Spinner size={14} className="text-ai" />
+              Thinking…
+            </span>
+          ) : null}
         </div>
 
         {message.cards?.length > 0 && (

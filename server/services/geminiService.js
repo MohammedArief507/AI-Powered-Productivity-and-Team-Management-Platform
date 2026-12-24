@@ -40,6 +40,23 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const statusOf = (error) => error?.status ?? error?.code;
 const messageOf = (error) => String(error?.message || '').slice(0, 300);
+const throwIfAborted = (signal) => {
+  if (signal?.aborted) throw signal.reason || new Error('The request was cancelled');
+};
+
+const sleepWithSignal = (ms, signal) =>
+  new Promise((resolve, reject) => {
+    throwIfAborted(signal);
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', abort);
+      resolve();
+    }, ms);
+    const abort = () => {
+      clearTimeout(timer);
+      reject(signal.reason || new Error('The request was cancelled'));
+    };
+    signal?.addEventListener('abort', abort, { once: true });
+  });
 
 // Temporary problems on Google's side (or a dropped connection)
 const isBusy = (error) =>
@@ -98,6 +115,48 @@ const askModel = async (model, { systemInstruction, contents, functionDeclaratio
   };
 };
 
+const askModelStream = async (model, { systemInstruction, contents, functionDeclarations, signal }, onText) => {
+  const stream = await getClient().models.generateContentStream({
+    model,
+    contents,
+    config: {
+      systemInstruction,
+      tools: [{ functionDeclarations }],
+      temperature: 0.3,
+      automaticContinuation: false,
+      automaticFunctionCalling: { disable: true },
+      abortSignal: signal,
+    },
+  });
+
+  let text = '';
+  let functionCalls = [];
+  let modelContent = null;
+
+  for await (const chunk of stream) {
+    throwIfAborted(signal);
+    const candidate = chunk.candidates?.[0];
+    const parts = candidate?.content?.parts || [];
+    const chunkText = parts
+      .filter((part) => typeof part.text === 'string' && part.thought !== true)
+      .map((part) => part.text)
+      .join('');
+    const chunkCalls = chunk.functionCalls || [];
+
+    if (chunkText) {
+      text += chunkText;
+      onText(chunkText);
+    }
+
+    if (chunkCalls.length > 0) {
+      functionCalls = chunkCalls;
+      modelContent = candidate.content;
+    }
+  }
+
+  return { text, functionCalls, modelContent };
+};
+
 // One call to Gemini. Returns the text, or the tool calls it wants to make.
 // A busy model is retried; if it stays busy, the optional fallback model is tried.
 export const generate = async (params) => {
@@ -131,6 +190,47 @@ export const generate = async (params) => {
   }
 
   // The message is about the main model, because that is the one the user chose
+  throw translateError(firstError);
+};
+
+// Stream a model turn. A failed stream is retried only before any text is sent,
+// otherwise a retry could duplicate text already shown to the user.
+export const generateStream = async (params, onText) => {
+  const models = [...new Set([getModelName(), getFallbackModel()].filter(Boolean))];
+  let firstError = null;
+  let textWasSent = false;
+
+  for (let m = 0; m < models.length; m += 1) {
+    const model = models[m];
+    let lastError = null;
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      try {
+        return await askModelStream(model, params, (text) => {
+          textWasSent = true;
+          onText(text);
+        });
+      } catch (error) {
+        if (error instanceof ApiError) throw error;
+        if (params.signal?.aborted) throw params.signal.reason || error;
+        lastError = error;
+
+        if (textWasSent) throw translateError(error);
+        if (isBusy(error) && attempt < MAX_ATTEMPTS) {
+          console.warn(`Gemini ${model}: ${statusOf(error) ?? 'connection problem'}. Retrying before streaming starts (${attempt}/${MAX_ATTEMPTS - 1})...`);
+          await sleepWithSignal(retryDelay() * 2 ** (attempt - 1), params.signal);
+          continue;
+        }
+        break;
+      }
+    }
+
+    console.error(`Gemini ${model} failed:`, statusOf(lastError), messageOf(lastError));
+    if (!firstError) firstError = lastError;
+    if (!canTryAnotherModel(lastError) || m === models.length - 1) break;
+    console.warn(`Trying the fallback model ${models[m + 1]}...`);
+  }
+
   throw translateError(firstError);
 };
 

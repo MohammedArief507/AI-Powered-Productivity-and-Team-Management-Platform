@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
+import useThemeSync from '../../hooks/useThemeSync.js';
 
 // The frame around every page after login: sidebar + top bar + page content
 export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  useThemeSync(); // saves the theme choice to the user's account
 
   return (
     <div className="min-h-screen bg-page text-ink">

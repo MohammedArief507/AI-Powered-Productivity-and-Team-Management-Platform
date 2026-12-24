@@ -3,9 +3,11 @@ import http from 'http';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import mongoose from 'mongoose';
 import connectDB from './config/db.js';
+import { checkEnv } from './config/checkEnv.js';
+import { getAllowedOrigins } from './config/origins.js';
 import errorHandler, { notFound } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import todoRoutes from './routes/todoRoutes.js';
@@ -17,15 +19,20 @@ import calendarRoutes from './routes/calendarRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
 import messageRoutes from './routes/messageRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
+import userRoutes from './routes/userRoutes.js';
 import { initSocket } from './socket/socketServer.js';
 
 const app = express();
+
+// On Render the server sits behind one proxy. Without this, every visitor would
+// look like the same IP address and share one rate limit.
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
 // ----- Security and parsing middleware -----
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: getAllowedOrigins(),
     credentials: true,
   })
 );
@@ -36,7 +43,7 @@ app.use(
   '/api',
   rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    limit: 300,
+    limit: Number(process.env.RATE_LIMIT_MAX) || 300, // RATE_LIMIT_MAX in .env can change this
     standardHeaders: true,
     legacyHeaders: false,
   })
@@ -66,7 +73,7 @@ app.use('/api/calendar', calendarRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/ai', aiRoutes);
-// (More module routes will be added here in later steps)
+app.use('/api/users', userRoutes);
 
 // ----- Error handling (must come last) -----
 app.use(notFound);
@@ -79,9 +86,11 @@ app.set('io', initSocket(server)); // controllers reach it with req.app.get('io'
 const PORT = process.env.PORT || 5000;
 
 const start = async () => {
+  checkEnv();
   await connectDB();
   server.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    console.log(`🚀 Server running on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
+    console.log(`🌐 Allowed website addresses: ${getAllowedOrigins().join(', ')}`);
   });
 };
 

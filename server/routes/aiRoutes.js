@@ -1,11 +1,12 @@
 import express from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { body, param } from 'express-validator';
 import {
   getStatus,
   getConversation,
   clearConversation,
   chat,
+  chatStream,
   confirmAction,
   cancelAction,
 } from '../controllers/aiController.js';
@@ -55,6 +56,7 @@ router.get('/status', getStatus);
 router.get('/conversation', getConversation);
 router.delete('/conversation', clearConversation);
 router.post('/chat', chatLimiter, chatRules, validate, chat);
+router.post('/chat/stream', chatLimiter, chatRules, validate, chatStream);
 router.post('/actions/:actionId/confirm', actionRules, validate, confirmAction);
 router.post('/actions/:actionId/cancel', actionRules, validate, cancelAction);
 

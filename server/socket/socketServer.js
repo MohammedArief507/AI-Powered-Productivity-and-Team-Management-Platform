@@ -1,6 +1,8 @@
 import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { isTokenStale } from '../utils/tokenAge.js';
+import { getAllowedOrigins } from '../config/origins.js';
 
 // Real-time connection for the Messages module.
 // Messages are SENT with normal REST calls (validated and saved there).
@@ -8,7 +10,7 @@ import User from '../models/User.js';
 export const initSocket = (httpServer) => {
   const io = new Server(httpServer, {
     cors: {
-      origin: process.env.CLIENT_URL || 'http://localhost:5173',
+      origin: getAllowedOrigins(),
       credentials: true,
     },
   });
@@ -20,8 +22,8 @@ export const initSocket = (httpServer) => {
       if (!token) throw new Error('No token');
 
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const user = await User.findById(decoded.id).select('_id');
-      if (!user) throw new Error('No such user');
+      const user = await User.findById(decoded.id).select('_id passwordChangedAt');
+      if (!user || isTokenStale(user, decoded)) throw new Error('No such user');
 
       socket.data.userId = String(user._id);
       next();

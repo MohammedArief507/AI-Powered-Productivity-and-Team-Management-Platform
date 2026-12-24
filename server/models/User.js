@@ -4,11 +4,7 @@ import generateUid from '../utils/generateUid.js';
 
 const userSchema = new mongoose.Schema(
   {
-    uid: {
-      type: String,
-      unique: true,
-      default: generateUid,
-    },
+    uid: { type: String, unique: true, default: generateUid },
     username: {
       type: String,
       required: [true, 'Username is required'],
@@ -28,7 +24,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Password is required'],
       minlength: [6, 'Password must be at least 6 characters'],
-      select: false, // never returned in queries unless we ask for it
+      select: false,
     },
     profile: {
       fullName: { type: String, trim: true, default: '' },
@@ -37,26 +33,28 @@ const userSchema = new mongoose.Schema(
     },
     preferences: {
       theme: { type: String, enum: ['light', 'dark'], default: 'light' },
+      // false until the user has saved a theme at least once
+      themeSet: { type: Boolean, default: false },
     },
+    // Set when the password changes. Login tokens issued before this moment stop working.
+    passwordChangedAt: { type: Date, default: null },
   },
-  { timestamps: true } // adds createdAt and updatedAt automatically
+  { timestamps: true }
 );
 
-// Hash the password automatically before saving (only if it changed)
 userSchema.pre('save', async function () {
   if (!this.isModified('password')) return;
   this.password = await bcrypt.hash(this.password, 10);
 });
 
-// Compare a typed password with the stored hash
 userSchema.methods.matchPassword = function (enteredPassword) {
   return bcrypt.compare(enteredPassword, this.password);
 };
 
-// Make sure the password never appears in JSON responses
 userSchema.set('toJSON', {
   transform: (doc, ret) => {
     delete ret.password;
+    delete ret.passwordChangedAt;
     delete ret.__v;
     return ret;
   },

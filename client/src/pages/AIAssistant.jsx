@@ -31,6 +31,8 @@ export default function AIAssistant() {
   const [clearing, setClearing] = useState(false);
 
   const scroller = useRef(null);
+  const sendingRef = useRef(false);
+  const streamAbortRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -49,6 +51,8 @@ export default function AIAssistant() {
     load();
   }, [load]);
 
+  useEffect(() => () => streamAbortRef.current?.abort(), []);
+
   // Keep the newest message in view
   useEffect(() => {
     const el = scroller.current;
@@ -58,23 +62,45 @@ export default function AIAssistant() {
   // ----- Sending -----
   // Throws if it fails, so the composer can keep the text and show the error.
   const send = async (text) => {
-    const temporary = { _id: `temp-${Date.now()}`, role: 'user', content: text, cards: [], actions: [], createdAt: new Date().toISOString() };
-    setMessages((list) => [...list, temporary]);
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    const abortController = new AbortController();
+    streamAbortRef.current = abortController;
+    const temporaryId = `temp-user-${Date.now()}`;
+    const assistantId = `temp-assistant-${Date.now()}`;
+    const createdAt = new Date().toISOString();
+    const temporary = { _id: temporaryId, role: 'user', content: text, cards: [], actions: [], createdAt };
+    const temporaryAssistant = {
+      _id: assistantId,
+      role: 'assistant',
+      content: '',
+      cards: [],
+      actions: [],
+      createdAt,
+      isStreaming: true,
+    };
+    setMessages((list) => [...list, temporary, temporaryAssistant]);
     setThinking(true);
     try {
-      const { data } = await sendAIMessage(text);
-      setMessages((list) => [...list.filter((m) => m._id !== temporary._id), data.userMessage, data.message]);
+      const { data } = await sendAIMessage(text, { signal: abortController.signal });
+      setMessages((list) => [
+        ...list.filter((item) => item._id !== temporaryId && item._id !== assistantId),
+        data.userMessage,
+        data.message,
+      ]);
     } catch (err) {
-      setMessages((list) => list.filter((m) => m._id !== temporary._id));
+      setMessages((list) => list.filter((item) => item._id !== temporaryId && item._id !== assistantId));
       throw err;
     } finally {
+      if (streamAbortRef.current === abortController) streamAbortRef.current = null;
+      sendingRef.current = false;
       setThinking(false);
     }
   };
 
   // Used by the suggestion buttons and card buttons, which have no text box to show an error in
   const ask = async (text) => {
-    if (thinking) return;
+    if (sendingRef.current) return;
     try {
       await send(text);
     } catch (err) {
@@ -100,6 +126,7 @@ export default function AIAssistant() {
   };
 
   const handleClear = async () => {
+    if (sendingRef.current) return;
     setClearing(true);
     try {
       await clearAIConversation();
@@ -145,7 +172,7 @@ export default function AIAssistant() {
           <p className="truncate text-xs text-muted">Answers come from your own tasks and projects. It asks before it changes anything.</p>
         </div>
         {messages.length > 0 && (
-          <Button variant="secondary" onClick={() => setClearOpen(true)} className="!px-3 !py-1.5">
+          <Button variant="secondary" onClick={() => setClearOpen(true)} disabled={thinking || clearing} className="!px-3 !py-1.5">
             <FiTrash2 size={15} />
             Clear chat
           </Button>
@@ -185,12 +212,6 @@ export default function AIAssistant() {
           </ul>
         )}
 
-        {thinking && (
-          <p role="status" className="mt-4 flex items-center gap-2 text-sm text-muted">
-            <Spinner size={14} className="text-ai" />
-            Thinking…
-          </p>
-        )}
       </div>
 
       {messages.length > 0 && <SuggestionChips onPick={ask} disabled={!configured || thinking} compact />}
