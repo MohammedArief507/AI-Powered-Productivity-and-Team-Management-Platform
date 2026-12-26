@@ -47,6 +47,14 @@ app.use(
 );
 app.use(express.json());
 
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    process.env.CLIENT_URL
+  ],
+  credentials: true
+}));
+
 // Basic protection against too many requests from one IP
 app.use(
   '/api',
