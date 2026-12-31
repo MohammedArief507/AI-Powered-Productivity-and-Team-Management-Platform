@@ -18,11 +18,17 @@ export const updateProfile = asyncHandler(async (req, res) => {
   res.json({ success: true, user });
 });
 
-// PUT /api/users/me/preferences   { theme }
+// PUT /api/users/me/preferences   { theme?, dashboardDesign? }
 export const updatePreferences = asyncHandler(async (req, res) => {
   const user = req.user;
-  user.preferences.theme = req.body.theme;
-  user.preferences.themeSet = true;
+  if (req.body.theme !== undefined) {
+    user.preferences.theme = req.body.theme;
+    user.preferences.themeSet = true;
+  }
+  if (req.body.dashboardDesign !== undefined) {
+    user.preferences.dashboardDesign = req.body.dashboardDesign;
+    user.preferences.dashboardDesignSet = true;
+  }
 
   await user.save();
   res.json({ success: true, user });

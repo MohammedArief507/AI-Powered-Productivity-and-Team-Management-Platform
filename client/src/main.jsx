@@ -6,6 +6,7 @@ import { ThemeProvider } from './context/ThemeContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
+import { DashboardDesignProvider } from './context/DashboardDesignContext.jsx';
 import './index.css';
 
 createRoot(document.getElementById('root')).render(
@@ -14,9 +15,11 @@ createRoot(document.getElementById('root')).render(
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
-            <SocketProvider>
-              <App />
-            </SocketProvider>
+            <DashboardDesignProvider>
+              <SocketProvider>
+                <App />
+              </SocketProvider>
+            </DashboardDesignProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>

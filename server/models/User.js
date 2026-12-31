@@ -35,6 +35,8 @@ const userSchema = new mongoose.Schema(
       theme: { type: String, enum: ['light', 'dark'], default: 'light' },
       // false until the user has saved a theme at least once
       themeSet: { type: Boolean, default: false },
+      dashboardDesign: { type: String, enum: ['normal', 'modern'], default: 'normal' },
+      dashboardDesignSet: { type: Boolean, default: false },
     },
     // Set when the password changes. Login tokens issued before this moment stop working.
     passwordChangedAt: { type: Date, default: null },

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import ProfileForm from '../components/settings/ProfileForm.jsx';
 import AppearanceSettings from '../components/settings/AppearanceSettings.jsx';
+import DashboardDesignSettings from '../components/settings/DashboardDesignSettings.jsx';
 import PasswordForm from '../components/settings/PasswordForm.jsx';
 import AccountInfo from '../components/settings/AccountInfo.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -43,6 +44,9 @@ export default function Settings() {
       <div className="space-y-5">
         <Panel title="Appearance">
           <AppearanceSettings />
+        </Panel>
+        <Panel title="Dashboard Design">
+          <DashboardDesignSettings />
         </Panel>
         <Panel title="Account">
           <AccountInfo user={user} onLogout={handleLogout} />

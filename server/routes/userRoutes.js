@@ -57,7 +57,22 @@ const profileRules = [
     .withMessage('Enter a valid phone number, for example +91 98765 43210'),
 ];
 
-const preferenceRules = [body('theme').isIn(['light', 'dark']).withMessage('Theme must be light or dark')];
+const preferenceRules = [
+  body('theme')
+    .optional()
+    .isIn(['light', 'dark'])
+    .withMessage('Theme must be light or dark'),
+  body('dashboardDesign')
+    .optional()
+    .isIn(['normal', 'modern'])
+    .withMessage('Dashboard design must be normal or modern'),
+  body().custom((_, { req }) => {
+    if (req.body.theme === undefined && req.body.dashboardDesign === undefined) {
+      throw new Error('Provide a preference to update');
+    }
+    return true;
+  }),
+];
 
 const passwordRules = [
   body('currentPassword').isString().withMessage('Enter your current password').bail().notEmpty().withMessage('Enter your current password'),
