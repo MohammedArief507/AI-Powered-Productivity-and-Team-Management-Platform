@@ -47,6 +47,14 @@ body {
   outline-color: #ffffff;
 }
 
+.sidebar-nav--modern {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.sidebar-nav--modern::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;

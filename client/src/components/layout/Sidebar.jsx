@@ -68,7 +68,9 @@ export default function Sidebar({ open, onClose }) {
 
         <nav
           className={`flex-1 overflow-y-auto ${
-            modern ? 'space-y-2 px-2 py-4' : 'space-y-1 px-3 py-2'
+            modern
+              ? 'sidebar-nav--modern space-y-2 px-2 py-4'
+              : 'space-y-1 px-3 py-2'
           }`}
         >
           {navItems.map(({ path, label, icon: Icon, ai }) => (
@@ -80,10 +82,10 @@ export default function Sidebar({ open, onClose }) {
               aria-label={modern ? label : undefined}
               className={({ isActive }) =>
                 modern
-                  ? `relative mx-auto flex h-12 w-12 items-center justify-center rounded-[1.25rem] text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/10 ${
+                  ? `relative mx-auto flex h-14 w-12 items-center justify-center rounded-full text-white transition-all duration-300 ease-out ${
                       isActive
-                        ? 'bg-white/25 shadow-sm'
-                        : 'text-white/85 hover:text-white'
+                        ? 'bg-primary-hover shadow-sm'
+                        : 'text-white/85 hover:scale-105 hover:text-white'
                     }`
                   : `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition-colors ${
                       isActive
