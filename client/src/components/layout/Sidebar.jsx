@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { FiLogOut, FiX } from 'react-icons/fi';
-import Logo from '../common/Logo.jsx';
+import hubIcon from '../../../ai-productivity-hub-icon.png';
 import { navItems } from '../../utils/navItems.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -34,7 +34,16 @@ export default function Sidebar({ open, onClose }) {
         } lg:translate-x-0`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between px-5">
-          <Logo light />
+          <div className="flex items-center gap-2.5">
+            <img
+              src={hubIcon}
+              alt=""
+              className="h-9 w-9 rounded-xl object-contain"
+            />
+            <span className="text-lg font-extrabold tracking-tight text-white">
+              AI Productivity Hub
+            </span>
+          </div>
           <button
             onClick={onClose}
             aria-label="Close menu"

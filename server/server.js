@@ -32,6 +32,7 @@ dns.setServers(["8.8.8.8", "8.8.4.4"]);
 dns.setDefaultResultOrder("ipv4first");
 
 const app = express();
+app.set("trust proxy", 1);
 
 // On Render the server sits behind one proxy. Without this, every visitor would
 // look like the same IP address and share one rate limit.
@@ -51,7 +52,7 @@ app.use(cors({
   origin: [
     "http://localhost:5173",
     process.env.CLIENT_URL
-  ],
+  ].filter(Boolean),
   credentials: true
 }));
 

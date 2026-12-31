@@ -8,10 +8,14 @@ const points = [
 ];
 
 // Shared design for the Login and Register pages
-export default function AuthLayout({ title, subtitle, children, footer }) {
+export default function AuthLayout({ title, subtitle, children, footer, loginPage = false, topAction }) {
   return (
     <div className="grid min-h-screen bg-page lg:grid-cols-[5fr_6fr]">
-      <aside className="hidden flex-col justify-between bg-sidebar p-12 text-white lg:flex">
+      <aside
+        className={`hidden flex-col justify-between bg-sidebar p-12 text-white lg:flex ${
+          loginPage ? 'lg:rounded-r-[30px]' : ''
+        }`}
+      >
         <Logo light />
         <div>
           <h2 className="max-w-md text-4xl font-extrabold leading-tight tracking-tight">
@@ -31,13 +35,20 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
         <p className="text-sm text-white/75">Final-year project · MERN stack with Gemini AI</p>
       </aside>
 
-      <main className="flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md">
+      <main className="relative flex items-center justify-center p-6 sm:p-10">
+        {topAction && (
+          <div className="absolute right-6 top-4 z-10 rounded-2xl border-2 border-primary bg-page px-4 py-3 text-sm sm:right-10 lg:right-6 lg:top-2">
+            {topAction}
+          </div>
+        )}
+        <div className={`w-full ${loginPage ? 'max-w-lg' : 'max-w-md'}`}>
           <Logo className="mb-8 lg:hidden" />
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink">{title}</h1>
-          <p className="mt-2 text-muted">{subtitle}</p>
-          <div className="mt-8">{children}</div>
-          <p className="mt-6 text-sm text-muted">{footer}</p>
+          <div className={loginPage ? 'rounded-3xl border-2 border-primary p-6 sm:p-8' : ''}>
+            <h1 className="text-3xl font-extrabold tracking-tight text-ink">{title}</h1>
+            <p className="mt-2 text-muted">{subtitle}</p>
+            <div className="mt-8">{children}</div>
+            {footer && <p className="mt-6 text-sm text-muted">{footer}</p>}
+          </div>
         </div>
       </main>
     </div>

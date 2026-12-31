@@ -35,7 +35,8 @@ export default function Login() {
     <AuthLayout
       title="Welcome back"
       subtitle="Log in to continue to your workspace."
-      footer={
+      loginPage
+      topAction={
         <>
           New here?{' '}
           <Link to="/register" className="font-bold text-primary hover:underline">
